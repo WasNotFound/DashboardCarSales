@@ -30,7 +30,7 @@ Un bouton « Télécharger les données filtrées (CSV) » dans la barre latéra
 
 | Onglet | Contenu |
 |---|---|
-| **Commercial & Rentabilité** | Évolution annuelle du chiffre d'affaires vs marge nette (barres + courbe) · Top 7 des marques par chiffre d'affaires (barres horizontales) · Relation entre taux de remise et marge bénéficiaire (nuage de points) |
+| **Commercial & Rentabilité** | Évolution annuelle du chiffre d'affaires vs marge nette (barres + courbe) · Top 7 des marques par chiffre d'affaires (barres horizontales) · Relation entre taux de remise et marge bénéficiaire (nuage de points) · Saisonnalité mensuelle du chiffre d'affaires (courbe) |
 | **Transition Énergétique** | Évolution du mix énergétique par année (aires empilées à 100 %) · Mix énergétique par pays (barres horizontales empilées) |
 | **Satisfaction Client** | Score CSAT moyen par canal de vente et type de client (barres groupées) · Impact du délai de livraison sur la satisfaction client (barres) |
 | **Analyse Géographique** | Carte du chiffre d'affaires par pays (choroplèthe) · Tableau du Top 10 des concessionnaires par chiffre d'affaires |
@@ -53,10 +53,14 @@ streamlit run app.py
 ```bash
 python -m pytest -q
 ```
+Les tests sont aussi lancés automatiquement sur chaque Pull Request grâce à GitHub Actions.
 
 ## 🗂️ Architecture du projet
 ```
 DashboardCarSales/
+├── .github/
+│   └── workflows/
+│       └── tests.yml           # GitHub Actions : lance pytest sur chaque Pull Request
 ├── app.py                      # Point d'entrée Streamlit : relie filtres, export, KPI et onglets
 ├── eda_audit.py                # Script d'audit exploratoire et de contrôle d'intégrité des données
 ├── requirements.txt            # Dépendances Python du projet
@@ -78,7 +82,7 @@ DashboardCarSales/
 ```
 
 ## 🌿 Organisation du travail
-Ce projet a été développé en binôme avec **20 branches (10 chacun)**. Chaque branche correspond à une petite fonctionnalité et à une seule Pull Request, relue et fusionnée par l'autre membre du binôme. Aucun commit n'a été fait directement sur `main`.
+Ce projet a été développé en binôme avec **22 branches (11 chacun)**. Chaque branche correspond à une petite fonctionnalité et à une seule Pull Request, relue et fusionnée par l'autre membre du binôme. Aucun commit n'a été fait directement sur `main`.
 
 | PR | Branche | Auteur |
 |---|---|---|
@@ -102,6 +106,8 @@ Ce projet a été développé en binôme avec **20 branches (10 chacun)**. Chaqu
 | #18 | `test/commercial-queries` | Yosra |
 | #19 | `feat/csv-export` | Wassim |
 | #20 | `docs/readme-final` | Yosra |
+| #21 | `ci/github-actions-tests` | Wassim |
+| #22 | `feat/monthly-seasonality-chart` | Yosra |
 
 ## 👥 Auteurs
 - **Wassim Chommakh** — [@WasNotFound](https://github.com/WasNotFound)
