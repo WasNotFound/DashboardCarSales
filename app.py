@@ -10,6 +10,7 @@ from src.kpis import compute_kpis, render_kpi_bar
 from src.tabs.commercial import render_commercial_tab
 from src.tabs.customer import render_customer_tab
 from src.tabs.energy import render_energy_tab
+from src.tabs.geo import render_geo_tab
 
 st.set_page_config(page_title="AutoBI — Dashboard Car Sales", layout="wide")
 
@@ -22,8 +23,13 @@ st.title("AutoBI — Dashboard Car Sales")
 
 render_kpi_bar(compute_kpis(con, sql_path, where_sql))
 
-tab_commercial, tab_energy, tab_customer = st.tabs(
-    ["Commercial & Rentabilité", "Transition Énergétique", "Satisfaction Client"]
+tab_commercial, tab_energy, tab_customer, tab_geo = st.tabs(
+    [
+        "Commercial & Rentabilité",
+        "Transition Énergétique",
+        "Satisfaction Client",
+        "Analyse Géographique",
+    ]
 )
 
 with tab_commercial:
@@ -34,3 +40,6 @@ with tab_energy:
 
 with tab_customer:
     render_customer_tab(con, sql_path, where_sql)
+
+with tab_geo:
+    render_geo_tab(con, sql_path, where_sql)

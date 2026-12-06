@@ -65,6 +65,30 @@ def build_revenue_map_figure(country_df: pd.DataFrame) -> go.Figure:
     return fig
 
 
+def fetch_top_dealers(
+    con: duckdb.DuckDBPyConnection,
+    sql_path: str,
+    where_sql: str = "1=1",
+    limit: int = 10,
+) -> pd.DataFrame:
+    """Query the top dealers ranked by total revenue (in millions of euros)."""
+    where_clause = where_sql.strip() if where_sql and where_sql.strip() else "1=1"
+    query = f"""
+    SELECT
+        Concessionnaire,
+        Pays,
+        ROUND(SUM(Revenu_total) / 1e6, 2) AS ca_millions,
+        ROUND(SUM(Marge_totale) / 1e6, 2) AS marge_millions,
+        CAST(SUM(Nombre_de_ventes) AS BIGINT) AS total_ventes
+    FROM '{sql_path}'
+    WHERE {where_clause}
+    GROUP BY Concessionnaire, Pays
+    ORDER BY ca_millions DESC
+    LIMIT {int(limit)}
+    """
+    return con.execute(query).df()
+
+
 def render_geo_tab(
     con: duckdb.DuckDBPyConnection, sql_path: str, where_sql: str = "1=1"
 ) -> None:
@@ -76,3 +100,17 @@ def render_geo_tab(
 
     fig_map = build_revenue_map_figure(country_df)
     st.plotly_chart(fig_map, use_container_width=True)
+
+    st.subheader("Top 10 des Concessionnaires par Chiffre d'Affaires")
+    dealers_df = fetch_top_dealers(con, sql_path, where_sql, limit=10)
+    if dealers_df.empty:
+        st.info("Aucun concessionnaire disponible pour les filtres sélectionnés.")
+    else:
+        dealers_table = dealers_df.rename(
+            columns={
+                "ca_millions": "CA (M€)",
+                "marge_millions": "Marge (M€)",
+                "total_ventes": "Unités vendues",
+            }
+        )
+        st.dataframe(dealers_table, use_container_width=True, hide_index=True)
