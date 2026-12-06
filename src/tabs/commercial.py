@@ -150,6 +150,60 @@ def build_discount_erosion_figure(discount_df: pd.DataFrame) -> go.Figure:
     return fig
 
 
+MONTH_LABELS = [
+    "Janv", "Févr", "Mars", "Avr", "Mai", "Juin",
+    "Juil", "Août", "Sept", "Oct", "Nov", "Déc",
+]
+
+
+def fetch_monthly_seasonality(
+    con: duckdb.DuckDBPyConnection, sql_path: str, where_sql: str = "1=1"
+) -> pd.DataFrame:
+    """Query revenue (in millions of euros) and units sold per calendar month."""
+    where_clause = where_sql.strip() if where_sql and where_sql.strip() else "1=1"
+    query = f"""
+    SELECT
+        Mois,
+        ROUND(SUM(Revenu_total) / 1e6, 2) AS ca_millions,
+        CAST(SUM(Nombre_de_ventes) AS BIGINT) AS total_ventes
+    FROM '{sql_path}'
+    WHERE {where_clause}
+    GROUP BY Mois
+    ORDER BY Mois
+    """
+    return con.execute(query).df()
+
+
+def build_monthly_seasonality_figure(month_df: pd.DataFrame) -> go.Figure:
+    """Build a line chart of monthly revenue with French short month names."""
+    fig = px.line(
+        month_df,
+        x="Mois",
+        y="ca_millions",
+        markers=True,
+        hover_data=["total_ventes"],
+        labels={
+            "Mois": "Mois",
+            "ca_millions": "Chiffre d'Affaires (M€)",
+            "total_ventes": "Unités vendues",
+        },
+        title="Saisonnalité Mensuelle du Chiffre d'Affaires",
+    )
+    fig.update_traces(line=dict(color="#2563EB", width=3))
+    fig.update_layout(
+        xaxis=dict(
+            tickmode="array",
+            tickvals=list(range(1, 13)),
+            ticktext=MONTH_LABELS,
+            range=[0.5, 12.5],
+            title="",
+        ),
+        height=350,
+        margin=dict(l=40, r=20, t=50, b=30),
+    )
+    return fig
+
+
 def render_commercial_tab(
     con: duckdb.DuckDBPyConnection, sql_path: str, where_sql: str = "1=1"
 ) -> None:
@@ -179,3 +233,10 @@ def render_commercial_tab(
     else:
         fig_discount = build_discount_erosion_figure(discount_df)
         st.plotly_chart(fig_discount, use_container_width=True)
+
+    month_df = fetch_monthly_seasonality(con, sql_path, where_sql)
+    if month_df.empty:
+        st.info("Aucune donnée mensuelle disponible pour les filtres sélectionnés.")
+    else:
+        fig_month = build_monthly_seasonality_figure(month_df)
+        st.plotly_chart(fig_month, use_container_width=True)
