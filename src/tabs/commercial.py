@@ -2,6 +2,7 @@
 
 import duckdb
 import pandas as pd
+import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -57,6 +58,60 @@ def build_annual_trends_figure(trend_df: pd.DataFrame) -> go.Figure:
     return fig
 
 
+def fetch_top_brands(
+    con: duckdb.DuckDBPyConnection,
+    sql_path: str,
+    where_sql: str = "1=1",
+    limit: int = 7,
+) -> pd.DataFrame:
+    """Query the top car brands ranked by total revenue (in millions of euros)."""
+    where_clause = where_sql.strip() if where_sql and where_sql.strip() else "1=1"
+    query = f"""
+    SELECT
+        Marque,
+        ROUND(SUM(Revenu_total) / 1e6, 2) AS ca_millions,
+        ROUND(SUM(Marge_totale) / 1e6, 2) AS marge_millions,
+        CAST(SUM(Nombre_de_ventes) AS BIGINT) AS total_ventes
+    FROM '{sql_path}'
+    WHERE {where_clause}
+    GROUP BY Marque
+    ORDER BY ca_millions DESC
+    LIMIT {int(limit)}
+    """
+    return con.execute(query).df()
+
+
+def build_top_brands_figure(brand_df: pd.DataFrame) -> go.Figure:
+    """Build a horizontal Plotly bar chart sorted so the #1 brand appears at the top."""
+    sorted_df = brand_df.sort_values("ca_millions", ascending=True)
+    extra_hover = [
+        col for col in ("marge_millions", "total_ventes") if col in sorted_df.columns
+    ]
+    fig = px.bar(
+        sorted_df,
+        x="ca_millions",
+        y="Marque",
+        orientation="h",
+        color="ca_millions",
+        color_continuous_scale="Blues",
+        hover_data=extra_hover,
+        labels={
+            "ca_millions": "Chiffre d'Affaires (M€)",
+            "Marque": "Marque",
+            "marge_millions": "Marge (M€)",
+            "total_ventes": "Unités vendues",
+        },
+        title=f"Top {len(sorted_df)} des Marques par Chiffre d'Affaires",
+    )
+    fig.update_layout(
+        coloraxis_showscale=False,
+        height=380,
+        margin=dict(l=20, r=20, t=50, b=30),
+        yaxis_title="",
+    )
+    return fig
+
+
 def render_commercial_tab(
     con: duckdb.DuckDBPyConnection, sql_path: str, where_sql: str = "1=1"
 ) -> None:
@@ -72,5 +127,9 @@ def render_commercial_tab(
             st.plotly_chart(fig_trend, use_container_width=True)
 
     with col_right:
-        # Reserved for Top 7 Brands ranking (Branch #8)
-        pass
+        brand_df = fetch_top_brands(con, sql_path, where_sql, limit=7)
+        if brand_df.empty:
+            st.info("Aucune marque disponible pour les filtres sélectionnés.")
+        else:
+            fig_brands = build_top_brands_figure(brand_df)
+            st.plotly_chart(fig_brands, use_container_width=True)
