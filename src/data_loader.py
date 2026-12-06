@@ -1,4 +1,3 @@
-@'
 from pathlib import Path
 import duckdb
 import streamlit as st
@@ -27,4 +26,3 @@ def get_available_sources(project_dir: str) -> dict[str, str]:
 def normalize_sql_path(file_path: str) -> str:
     """Convert Windows backslashes to forward slashes for DuckDB SQL queries."""
     return file_path.replace("\\", "/")
-'@ | Set-Content -Path "src\data_loader.py" -Encoding UTF8
