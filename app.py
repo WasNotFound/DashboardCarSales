@@ -5,6 +5,7 @@ from pathlib import Path
 import streamlit as st
 
 from src.data_loader import get_db_connection
+from src.export import render_export_button
 from src.filters import render_sidebar_filters
 from src.kpis import compute_kpis, render_kpi_bar
 from src.tabs.commercial import render_commercial_tab
@@ -18,6 +19,7 @@ project_dir = str(Path(__file__).resolve().parent)
 
 con = get_db_connection()
 sql_path, where_sql = render_sidebar_filters(con, project_dir)
+render_export_button(con, sql_path, where_sql)
 
 st.title("AutoBI — Dashboard Car Sales")
 
