@@ -112,6 +112,44 @@ def build_top_brands_figure(brand_df: pd.DataFrame) -> go.Figure:
     return fig
 
 
+def fetch_discount_erosion(
+    con: duckdb.DuckDBPyConnection, sql_path: str, where_sql: str = "1=1"
+) -> pd.DataFrame:
+    """Query average profit margin % grouped by rounded discount bracket."""
+    where_clause = where_sql.strip() if where_sql and where_sql.strip() else "1=1"
+    query = f"""
+    SELECT
+        ROUND("Remise_%", 0) AS tranche_remise,
+        ROUND(AVG("Marge_bénéfice_%"), 2) AS marge_moyenne,
+        COUNT(*) AS volume_ventes
+    FROM '{sql_path}'
+    WHERE {where_clause}
+    GROUP BY ROUND("Remise_%", 0)
+    ORDER BY tranche_remise
+    """
+    return con.execute(query).df()
+
+
+def build_discount_erosion_figure(discount_df: pd.DataFrame) -> go.Figure:
+    """Build a scatter plot showing discount rate vs realized profit margin."""
+    fig = px.scatter(
+        discount_df,
+        x="tranche_remise",
+        y="marge_moyenne",
+        size="volume_ventes",
+        color="marge_moyenne",
+        color_continuous_scale="RdYlGn",
+        title="Relation entre Taux de Remise (%) et Marge Bénéficiaire Réalisée (%)",
+        labels={
+            "tranche_remise": "Taux de Remise Accordé (%)",
+            "marge_moyenne": "Marge Bénéficiaire Nette (%)",
+            "volume_ventes": "Volume",
+        },
+    )
+    fig.update_layout(height=350, margin=dict(l=40, r=20, t=50, b=30))
+    return fig
+
+
 def render_commercial_tab(
     con: duckdb.DuckDBPyConnection, sql_path: str, where_sql: str = "1=1"
 ) -> None:
@@ -133,3 +171,11 @@ def render_commercial_tab(
         else:
             fig_brands = build_top_brands_figure(brand_df)
             st.plotly_chart(fig_brands, use_container_width=True)
+
+    st.subheader("Analyse d'Érosion : Impact des Remises sur la Marge Bénéficiaire")
+    discount_df = fetch_discount_erosion(con, sql_path, where_sql)
+    if discount_df.empty:
+        st.info("Aucune donnée de remise disponible pour les filtres sélectionnés.")
+    else:
+        fig_discount = build_discount_erosion_figure(discount_df)
+        st.plotly_chart(fig_discount, use_container_width=True)
