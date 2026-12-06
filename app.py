@@ -8,6 +8,7 @@ from src.data_loader import get_db_connection
 from src.filters import render_sidebar_filters
 from src.kpis import compute_kpis, render_kpi_bar
 from src.tabs.commercial import render_commercial_tab
+from src.tabs.energy import render_energy_tab
 
 st.set_page_config(page_title="AutoBI — Dashboard Car Sales", layout="wide")
 
@@ -20,7 +21,12 @@ st.title("AutoBI — Dashboard Car Sales")
 
 render_kpi_bar(compute_kpis(con, sql_path, where_sql))
 
-(tab_commercial,) = st.tabs(["Commercial & Rentabilité"])
+tab_commercial, tab_energy = st.tabs(
+    ["Commercial & Rentabilité", "Transition Énergétique"]
+)
 
 with tab_commercial:
     render_commercial_tab(con, sql_path, where_sql)
+
+with tab_energy:
+    render_energy_tab(con, sql_path, where_sql)
