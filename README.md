@@ -14,5 +14,10 @@
 pip install -r requirements.txt
 ```
 
+## 🚀 Lancement
+```bash
+streamlit run app.py
+```
+
 ## 🌿 Organisation du travail
 Ce projet est développé collaborativement en binôme via des branches dédiées, des Pull Requests et des revues de code croisées.
